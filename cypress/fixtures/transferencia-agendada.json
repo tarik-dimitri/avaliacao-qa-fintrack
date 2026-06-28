@@ -1,0 +1,30 @@
+{
+  "agendamentoValido": {
+    "valor": "1500.00",
+    "contaOrigem": "98765-4",
+    "contaDestino": "12345-6",
+    "dataAgendamento": "2025-08-15",
+    "descricao": "Pagamento fornecedor"
+  },
+  "dataPassada": {
+    "valor": "500.00",
+    "contaOrigem": "98765-4",
+    "contaDestino": "12345-6",
+    "dataAgendamento": "2024-01-10",
+    "descricao": "Teste data passada"
+  },
+  "valorZerado": {
+    "valor": "0",
+    "contaOrigem": "98765-4",
+    "contaDestino": "12345-6",
+    "dataAgendamento": "2025-08-15",
+    "descricao": "Teste valor zerado"
+  },
+  "duplicidade": {
+    "valor": "250.00",
+    "contaOrigem": "98765-4",
+    "contaDestino": "12345-6",
+    "dataAgendamento": "2025-08-20",
+    "descricao": "Teste duplicidade"
+  }
+}

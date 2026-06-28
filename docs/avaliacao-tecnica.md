@@ -1,0 +1,316 @@
+# Avaliação Técnica — Analista de Qualidade de Software (QA)
+
+**Candidato:** Tarik Dimitri da Silva Feitosa
+
+**Empresa:** Talent Studio by UDS Tecnologia
+
+**Projeto:** FinTrack — Transferência Agendada
+
+**Repositório GitHub:**
+
+> https://github.com/tarik-dimitri/avaliacao-qa-fintrack
+
+---
+
+# Objetivo
+
+Este documento apresenta minha proposta de estratégia de qualidade para a funcionalidade de **Transferência Agendada** da plataforma **FinTrack**, contemplando análise de riscos, estratégia de testes, automação E2E, validação de API, consultas SQL e práticas de qualidade para sustentação da entrega.
+
+Todas as respostas foram elaboradas considerando exclusivamente o cenário apresentado no desafio técnico e as informações disponibilizadas no enunciado.
+
+Sempre que uma regra de negócio não estava explicitamente definida, tratei o ponto como uma premissa de trabalho ou como uma dúvida de refinamento, evitando assumir comportamentos que não foram especificados.
+
+---
+
+# Premissas adotadas
+
+Durante a elaboração desta avaliação considerei as seguintes premissas:
+
+- A funcionalidade de Transferência Agendada possui comportamento semelhante ao fluxo de transferência imediata, acrescentando apenas as regras relacionadas ao agendamento para datas futuras.
+- O ambiente de homologação representa um ambiente estável para execução dos testes.
+- A API REST disponibilizada corresponde ao backend atualmente em homologação.
+- O banco PostgreSQL pode ser utilizado para validação da persistência dos dados.
+- O objetivo da automação é demonstrar estratégia, organização e cobertura dos principais riscos da funcionalidade, e não reproduzir integralmente um ambiente produtivo.
+
+# Exercício 1 — Análise de Risco e Estratégia de Testes
+
+## 1.1 Riscos identificados
+
+Considerando que a funcionalidade realiza movimentação financeira e passou recentemente por uma refatoração no backend, minha primeira preocupação seria reduzir o risco de falhas que possam gerar impacto financeiro, inconsistência de dados ou perda de confiança do usuário.
+
+A tabela abaixo apresenta os principais riscos que eu priorizaria durante a validação.
+
+| Descrição do risco | Probabilidade | Justificativa | Impacto ao usuário final | Tipo de teste que mitigaria |
+|--------------------|---------------|---------------|--------------------------|-----------------------------|
+| Transferência executada antes da data agendada. | Alta | A funcionalidade passou recentemente por uma refatoração e depende diretamente da lógica de agendamento. | Movimentação financeira indevida e perda de confiança do usuário. | Testes de integração, API e validação em banco de dados. |
+| Transferência não executada na data programada. | Alta | O processamento depende de rotinas agendadas e integrações que podem falhar silenciosamente. | O pagamento esperado não acontece, podendo gerar prejuízos operacionais ao cliente. | Testes de integração, E2E e validação do processamento agendado. |
+| Agendamento aceito para datas inválidas ou passadas. | Média | A regra de datas futuras foi descrita de forma superficial e pode não estar validada em todas as camadas da aplicação. | Criação de agendamentos inconsistentes e comportamento inesperado do sistema. | Testes funcionais, testes de API e validação das regras de negócio. |
+| Criação de agendamentos duplicados após múltiplos envios da mesma requisição. | Média | Falhas de idempotência são comuns em operações financeiras quando há retry ou duplo clique. | Transferências duplicadas, impacto financeiro e retrabalho operacional. | Testes de API, concorrência e idempotência. |
+| Usuário sem permissão conseguir visualizar ou criar agendamentos utilizando outra conta. | Baixa | O cenário depende de falhas na camada de autorização, mas possui alto impacto caso ocorra. | Exposição de dados sensíveis e risco de fraude. | Testes de autenticação, autorização e segurança. |
+| Lentidão ou falha no processamento de grande volume de transferências agendadas. | Média | O processamento pode degradar conforme aumenta a quantidade de agendamentos simultâneos. | Atrasos na execução das transferências e degradação da experiência do usuário. | Testes de performance, carga e estresse. |
+
+## 1.2 Perguntas obrigatórias para refinamento
+
+A frase "funciona igual à transferência imediata, mas para datas futuras" ajuda a direcionar o entendimento inicial, mas ainda deixa pontos importantes em aberto. Antes de validar ou automatizar essa funcionalidade, eu levaria as perguntas abaixo para refinamento.
+
+1. **Qual é a menor data permitida para agendamento?**  
+   Preciso entender se o sistema permite agendar apenas a partir do próximo dia ou se aceita a data atual com horário futuro. Essa definição impacta diretamente os cenários de data mínima.
+
+2. **Existe um horário específico para a execução da transferência agendada?**  
+   A data por si só não deixa claro se a transferência será executada no início do dia, em horário comercial, no fim do dia ou por algum job com periodicidade definida.
+
+3. **O saldo deve ser validado no momento do agendamento ou somente no momento da execução?**  
+   Essa é uma das principais regras do fluxo. Se o saldo for validado no agendamento, o comportamento esperado é um. Se for validado apenas na execução, os cenários de teste e as mensagens de erro mudam bastante.
+
+4. **O valor fica reservado ou bloqueado após o agendamento?**  
+   Caso o valor não seja reservado, o cliente pode usar o saldo antes da data programada. Isso afeta regras de saldo disponível, extrato e possíveis falhas no dia da execução.
+
+5. **O limite diário da conta deve considerar a data de criação do agendamento ou a data de execução?**  
+   Como existe limite diário na conta, é importante entender se ele será consumido no momento em que o usuário agenda ou somente quando a transferência for executada.
+
+6. **É possível cancelar uma transferência agendada? Até quando?**  
+   Mesmo que o endpoint apresentado seja de criação, cancelamento costuma fazer parte do ciclo de vida desse tipo de operação. Sem essa regra, o fluxo fica incompleto do ponto de vista do usuário.
+
+7. **O sistema deve impedir agendamentos duplicados?**  
+   Preciso saber como tratar casos de duplo clique, timeout, retry da API ou envio repetido da mesma solicitação. Essa definição é importante para validar idempotência.
+
+8. **Quais status uma transferência agendada pode assumir?**  
+   Para validar corretamente tela, API e banco, preciso conhecer o ciclo de vida esperado. Por exemplo: AGENDADO, CANCELADO, EXECUTADO, FALHOU ou EXPIRADO.
+
+   ## 1.3 Estratégia de testes para 2 dias de validação
+
+Considerando o prazo de apenas 2 dias, eu não tentaria cobrir todos os cenários possíveis. Minha estratégia seria baseada em risco, priorizando primeiro as validações que podem gerar impacto financeiro, inconsistência de dados ou falha de segurança.
+
+Minha ordem de prioridade seria:
+
+1. Testes de Integração e API;
+2. Testes Unitários;
+3. Testes End-to-End (E2E);
+4. Testes de Segurança;
+5. Testes de Performance.
+
+Essa ordem foi definida priorizando os cenários com maior risco de impacto financeiro e maior retorno de cobertura no menor tempo possível.
+
+### Prioridade 1 — Testes de integração e API
+
+Eu começaria pela API e pela integração com o banco, porque essa camada permite validar mais regras de negócio em menos tempo. Como a transferência agendada depende de data, saldo, limite e persistência, eu priorizaria:
+
+- criação de agendamento válido;
+- data passada ou inválida;
+- valor zero, negativo ou acima do limite;
+- saldo insuficiente;
+- conta origem e destino;
+- status inicial do agendamento;
+- persistência correta no banco;
+- comportamento com requisições duplicadas.
+
+Essa seria minha primeira frente porque reduz rapidamente o risco principal da funcionalidade: criar ou executar uma transferência financeira de forma incorreta.
+
+### Prioridade 2 — Testes unitários
+
+Mesmo que o QA não implemente todos os testes unitários diretamente, eu alinharia com os desenvolvedores a necessidade de cobertura nas regras críticas do backend, principalmente:
+
+- validação de data futura;
+- validação de valor permitido;
+- regra de limite diário;
+- regra de saldo insuficiente;
+- normalização de status;
+- cálculo ou definição da data de execução.
+
+Eu não colocaria testes unitários como primeira execução do QA em homologação, mas considero essa camada importante para evitar regressões futuras na regra de negócio.
+
+### Prioridade 3 — Testes E2E com Cypress
+
+Depois de validar API e persistência, eu evoluiria a suíte Cypress apenas nos fluxos mais importantes:
+
+- agendamento com sucesso;
+- tentativa de agendamento com data inválida;
+- tentativa de agendamento com valor inválido.
+
+Como o prazo é curto e a suíte existente está desatualizada, eu evitaria criar uma grande cobertura E2E neste primeiro momento. A ideia seria garantir o fluxo principal e pelo menos um cenário negativo crítico, sem transformar a interface no único ponto de validação.
+
+### Prioridade 4 — Segurança
+
+Faria uma validação mínima de segurança ainda dentro dos 2 dias, principalmente em API:
+
+- requisição sem autenticação;
+- token inválido ou expirado;
+- usuário tentando agendar usando conta origem sem permissão;
+- manipulação de payload para outra conta.
+
+Mesmo que esses cenários sejam poucos, eu não deixaria segurança totalmente fora da validação, porque o módulo envolve dados financeiros e contas de usuários.
+
+### Prioridade 5 — Performance
+
+Por último, faria uma checagem básica de performance, sem propor um teste de carga completo neste ciclo. O foco seria observar:
+
+- tempo de resposta do endpoint de agendamento;
+- comportamento com múltiplas requisições em sequência;
+- risco de duplicidade em cenários de retry;
+- possível lentidão no processamento de agendamentos.
+
+Eu abriria mão de um teste de carga mais elaborado nesta primeira validação, porque o prazo é curto. Deixaria essa frente como recomendação para uma etapa seguinte, principalmente se houver expectativa de alto volume de agendamentos.
+
+### O que eu abriria mão neste primeiro ciclo
+
+Com apenas 2 dias, eu abriria mão de uma cobertura E2E extensa, testes visuais detalhados, testes cross-browser completos e teste de carga robusto. Preferiria concentrar o esforço nos cenários que podem causar impacto financeiro ou inconsistência de dados.
+
+## Uso de IA
+
+Ferramenta utilizada: ChatGPT.
+
+Prompt ou instrução principal utilizada:  
+Revise a organização da análise de riscos, analise as perguntas de refinamento e a estratégia de testes para uma funcionalidade de transferência agendada em uma plataforma financeira B2B e me diga se está coerente com o pensamento de um analista de qualidade de software.
+
+O que foi gerado automaticamente:  
+Retorno positivo com uma analise dos riscos, analise sobre as perguntas de refinamento e estrutura de priorização das camadas de teste com uma sugestão de ajustes simples.
+
+Ajustes e complementos realizados:  
+Revisei alguns itens para manter aderência ao cenário do desafio. Decidi priorizar os riscos com maior impacto financeiro, assim como tomei a decisão de reduzir respostas muito longas que podiam causar ambiguidade de entendimento focando em pontos mais relevantes e ajustei também a estratégia sendo mais realista considerando o prazo de apenas 2 dias de validação.
+
+
+---
+
+# Exercício 2 — Automação E2E com Cypress
+
+## 2.1 Problemas identificados no teste existente
+
+Teste original analisado:
+
+```javascript
+describe('Transferência Imediata', () => {
+  it('deve transferir com sucesso', () => {
+    cy.visit('/transferencia')
+    cy.get('#valor').type('100')
+    cy.get('#conta-destino').type('12345-6')
+    cy.get('#btn-transferir').click()
+    cy.contains('Transferência realizada').should('be.visible')
+  })
+})
+```
+
+Os principais problemas que identifiquei foram:
+
+| Problema | Impacto |
+|----------|---------|
+| Valida apenas uma mensagem na tela | O teste pode passar mesmo que a transferência não tenha sido persistida corretamente. |
+| Não valida a chamada de API | Não há garantia de que o frontend enviou o contrato correto para o backend. |
+| Não valida status code nem body da resposta | Falhas de contrato podem passar despercebidas. |
+| Não valida estado final via API ou banco | O teste fica restrito à interface e pode gerar falso positivo. |
+| Não utiliza Page Object ou padrão equivalente | A manutenção fica mais difícil conforme a tela evolui. |
+| Usa seletores diretamente no teste | A spec fica acoplada à implementação da tela. |
+| Não possui massa de dados organizada | Dificulta manutenção e reaproveitamento dos cenários. |
+| Não cobre cenários negativos | Valida apenas o caminho feliz. |
+| Não trata duplicidade | Em fluxo financeiro, duplo clique ou retry pode gerar impacto relevante. |
+| Não deixa claro como o usuário foi autenticado | O teste depende de uma condição externa não documentada. |
+
+Na minha visão, o maior risco desse teste é ele passar sem garantir que houve processamento real da transferência. Para um fluxo financeiro, eu não consideraria suficiente validar apenas uma mensagem visual.
+
+## 2.2 Evolução do teste para Transferência Agendada
+
+Para evoluir o teste, organizei a automação em arquivos separados dentro da estrutura Cypress:
+
+```text
+cypress/
+├── e2e/
+│   └── transferencia-agendada.cy.js
+├── fixtures/
+│   └── transferencia-agendada.json
+├── pages/
+│   └── TransferenciaAgendadaPage.js
+└── support/
+    ├── commands.js
+    └── e2e.js
+```
+
+A implementação completa está no repositório, na pasta `cypress/`.
+
+As principais decisões foram:
+
+- utilizar **Page Object** para centralizar ações e seletores da tela;
+- manter os dados de teste em **fixture**, facilitando manutenção;
+- fazer login por comando customizado, evitando dependência da tela de autenticação;
+- usar `cy.intercept` para validar a requisição enviada ao backend;
+- validar a resposta da API, incluindo status code, headers e body;
+- simular validação pós-ação via API, para não depender apenas da mensagem exibida em tela;
+- incluir um cenário de duplicidade, porque esse risco foi identificado no Exercício 1.
+
+Trecho do Page Object:
+
+```javascript
+preencherFormulario(transferencia) {
+  this.preencherValor(transferencia.valor)
+  this.preencherContaOrigem(transferencia.contaOrigem)
+  this.preencherContaDestino(transferencia.contaDestino)
+  this.preencherDataAgendamento(transferencia.dataAgendamento)
+  this.preencherDescricao(transferencia.descricao)
+}
+```
+
+Trecho da validação do contrato com `cy.intercept`:
+
+```javascript
+cy.wait('@postAgendamento').then(({ request, response }) => {
+  expect(request.body).to.include({
+    conta_origem: agendamentoValido.contaOrigem,
+    conta_destino: agendamentoValido.contaDestino,
+    data_agendamento: agendamentoValido.dataAgendamento,
+    descricao: agendamentoValido.descricao
+  })
+
+  expect(Number(request.body.valor)).to.eq(1500.00)
+  expect(response.statusCode).to.eq(201)
+  expect(response.headers['content-type']).to.contain('application/json')
+  expect(response.body).to.have.property('id')
+  expect(response.body.status).to.eq('AGENDADO')
+})
+```
+
+Cenários cobertos na suíte:
+
+| Cenário | Tipo | Objetivo |
+|---------|------|----------|
+| Agendar transferência com sucesso para data futura | Positivo | Validar o fluxo principal da funcionalidade. |
+| Não permitir agendamento com data passada | Negativo | Validar regra de data futura. |
+| Não permitir agendamento com valor igual a zero | Negativo | Validar regra de valor permitido. |
+| Não criar agendamentos duplicados após duplo clique | Negativo/risco | Validar comportamento contra duplicidade. |
+
+Mesmo o enunciado pedindo pelo menos 3 cenários, optei por incluir 4 porque duplicidade é um risco relevante em operações financeiras e conversa diretamente com a estratégia apresentada no Exercício 1.
+
+## 2.3 Trade-off: Cypress x Playwright
+
+Eu levaria essa discussão olhando primeiro para o contexto do time, e não apenas para a ferramenta.
+
+Hoje já existe uma suíte Cypress no projeto, mesmo que desatualizada. Com a sprint prestes a fechar e apenas 2 dias para validação, eu não recomendaria trocar a ferramenta neste momento. A prioridade agora seria recuperar a confiabilidade mínima da suíte existente e cobrir os fluxos críticos da Transferência Agendada.
+
+Argumentos para manter Cypress no curto prazo:
+
+- já existe uma base Cypress no projeto;
+- o time provavelmente já tem algum histórico com a ferramenta;
+- evita custo de migração durante uma entrega crítica;
+- atende bem aos principais fluxos E2E web;
+- permite evoluir a suíte atual sem interromper a validação da sprint.
+
+Argumentos a favor de avaliar Playwright:
+
+- melhor suporte nativo a múltiplos navegadores;
+- boa performance;
+- boa estabilidade em cenários modernos;
+- recursos interessantes para múltiplas abas, contextos isolados e cenários mais complexos.
+
+Minha recomendação seria **não substituir Cypress por Playwright nesta sprint**. Eu manteria Cypress para a entrega atual e abriria uma prova de conceito com Playwright depois, usando poucos cenários críticos para comparar estabilidade, velocidade, curva de aprendizado e custo de manutenção.
+
+Com isso, o time toma uma decisão baseada em evidência, sem aumentar o risco da entrega atual.
+
+## Uso de IA
+
+**Ferramenta utilizada:** Claude (integrado ao VS Code).
+
+**Prompt principal utilizado:**  
+Faça uma revisão da minha proposta de teste Cypress para o fluxo de Transferência Agendada, considerando a implementação que fiz utilizando Page Object e interceptação de API e sugira refatarações caso ache necessário alguma melhoria.
+
+**O que foi gerado automaticamente:**  
+Sugestões de melhorias de organização da suíte Cypress, opinião sobre os cenários desenvolvidos e sugestão de ajustes de refatoração.
+
+**Ajustes realizados:**  
+Revisei a estrutura do código, separei massa de dados em fixture, incluí um cenário de duplicidade por ser um risco financeiro relevante e adaptei a explicação para não repetir todo o código no documento, deixando a implementação completa no repositório.

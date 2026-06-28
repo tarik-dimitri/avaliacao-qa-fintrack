@@ -32,9 +32,11 @@ avaliacao-qa-fintrack/
 ├── docs/
 │   └── avaliacao-tecnica.md
 │
-├── cypress/
+cypress/
 │   ├── e2e/
 │   │   └── transferencia-agendada.cy.js
+│   ├── fixtures/
+│   │   └── transferencia-agendada.json
 │   ├── pages/
 │   │   └── TransferenciaAgendadaPage.js
 │   └── support/
@@ -72,6 +74,7 @@ O documento está organizado por exercício e subitem, conforme solicitado no en
 
 ```text
 cypress/e2e/transferencia-agendada.cy.js
+cypress/fixtures/transferencia-agendada.json
 cypress/pages/TransferenciaAgendadaPage.js
 cypress/support/commands.js
 cypress/support/e2e.js
