@@ -314,3 +314,183 @@ Sugestões de melhorias de organização da suíte Cypress, opinião sobre os ce
 
 **Ajustes realizados:**  
 Revisei a estrutura do código, separei massa de dados em fixture, incluí um cenário de duplicidade por ser um risco financeiro relevante e adaptei a explicação para não repetir todo o código no documento, deixando a implementação completa no repositório.
+
+---
+
+# Exercício 3 — Validação de API REST
+
+Endpoint analisado:
+
+```http
+POST /api/v1/transferencias/agendar
+```
+
+Payload base:
+
+```json
+{
+  "valor": 1500.00,
+  "conta_origem": "98765-4",
+  "conta_destino": "12345-6",
+  "data_agendamento": "2025-08-15",
+  "descricao": "Pagamento fornecedor"
+}
+```
+
+Resposta de sucesso documentada:
+
+```http
+HTTP 201
+```
+
+```json
+{
+  "id": "uuid",
+  "status": "AGENDADO"
+}
+```
+
+## 3.1 Plano de testes de API
+
+| ID     | Cenário                           | Entrada                                                         | Resultado esperado                                                              |
+| ------ | --------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| API-01 | Criar agendamento com sucesso     | Payload completo com valor válido, contas válidas e data futura | Retornar HTTP 201, body com `id` em formato UUID e `status` igual a `AGENDADO`. |
+| API-02 | Validar campo `valor` obrigatório | Payload sem o campo `valor`                                     | Retornar HTTP 400 ou 422 com mensagem indicando campo obrigatório.              |
+| API-03 | Não permitir valor igual a zero   | `valor = 0`                                                     | Retornar HTTP 400 ou 422 com mensagem de valor inválido.                        |
+| API-04 | Não permitir valor negativo       | `valor = -100`                                                  | Retornar HTTP 400 ou 422 com mensagem de valor inválido.                        |
+| API-05 | Não permitir data passada         | `data_agendamento` anterior à data atual                        | Retornar HTTP 400 ou 422 com mensagem relacionada à data.                       |
+| API-06 | Validar formato inválido de data  | `data_agendamento = "15/08/2025"`                               | Retornar HTTP 400 ou 422 com mensagem de formato inválido.                      |
+| API-07 | Validar conta origem inexistente  | `conta_origem` não cadastrada                                   | Retornar HTTP 404, 400 ou 422, conforme padrão da API.                          |
+| API-08 | Validar conta destino inexistente | `conta_destino` não cadastrada                                  | Retornar HTTP 404, 400 ou 422, conforme padrão da API.                          |
+| API-09 | Validar autenticação ausente      | Requisição sem token                                            | Retornar HTTP 401.                                                              |
+| API-10 | Validar saldo insuficiente        | Valor maior que o saldo disponível                              | Retornar HTTP 400, 409 ou 422, sem criar agendamento válido.                    |
+| API-11 | Validar idempotência              | Duas requisições iguais com a mesma chave de idempotência       | Não deve criar dois agendamentos distintos.                                     |
+| API-12 | Validar limite diário excedido    | Valor acima do limite diário da conta origem                    | Retornar HTTP 400, 409 ou 422, conforme regra da API.                           |
+
+Para automação inicial, eu priorizaria os cenários de sucesso, saldo insuficiente e idempotência. Esses três cenários cobrem o fluxo principal, uma regra crítica de negócio e um risco importante em operações financeiras.
+
+## 3.2 Script de automação de API em JavaScript
+
+A automação foi implementada em JavaScript utilizando Axios, conforme permitido no enunciado.
+
+Arquivo no repositório:
+
+```text
+tests/api/agendar-transferencia.spec.js
+```
+
+O script cobre os três cenários que considero mais críticos:
+
+1. criação de transferência agendada com sucesso;
+2. rejeição por saldo insuficiente;
+3. prevenção de duplicidade por idempotência.
+
+A implementação contém validações específicas de:
+
+* status code;
+* header `Content-Type`;
+* campo `id`;
+* formato UUID;
+* campo `status`;
+* mensagens de erro;
+* comportamento da segunda requisição com a mesma chave de idempotência.
+
+Trecho principal de validação do contrato de sucesso:
+
+```javascript
+function validarContratoSucesso(response) {
+  assert.strictEqual(response.status, 201, 'Status esperado deve ser HTTP 201')
+  validarHeadersJson(response)
+  assert.ok(response.data.id, 'Body deve retornar o campo id')
+  assert.match(
+    response.data.id,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+    'Campo id deve estar no formato UUID'
+  )
+  assert.strictEqual(response.data.status, 'AGENDADO', 'Status deve retornar AGENDADO')
+}
+```
+
+A escolha desses três cenários foi baseada em risco. Campos obrigatórios e formatos inválidos são importantes e estão no plano de testes, mas eu priorizaria a automação inicial nos cenários com maior impacto financeiro e maior chance de regressão.
+
+## 3.3 Registro dos defeitos encontrados
+
+Durante a execução, foram identificados dois defeitos:
+
+| ID         | Defeito                                                                                 | Impacto                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| BUG-API-01 | Endpoint retorna HTTP 200 em vez de HTTP 201 para criação bem-sucedida                  | Quebra o contrato documentado da API e pode afetar integrações ou testes automatizados. |
+| BUG-API-02 | Campo `status` retorna de forma inconsistente, alternando entre `agendado` e `AGENDADO` | Pode gerar falhas em consumidores da API que dependem de valores padronizados.          |
+
+### Bug report completo — BUG-API-01
+
+**Título:**
+`POST /api/v1/transferencias/agendar` retorna HTTP 200 em criação bem-sucedida, divergindo da documentação
+
+**Ambiente:**
+Homologação
+API: FinTrack
+Endpoint: `POST /api/v1/transferencias/agendar`
+Data da execução: 29/06/2026
+
+**Pré-condições:**
+
+* Usuário autenticado.
+* Conta origem ativa.
+* Conta destino válida.
+* Valor dentro do saldo e limite permitido.
+* Data de agendamento futura.
+
+**Payload utilizado:**
+
+```json
+{
+  "valor": 1500.00,
+  "conta_origem": "98765-4",
+  "conta_destino": "12345-6",
+  "data_agendamento": "2025-08-15",
+  "descricao": "Pagamento fornecedor"
+}
+```
+
+**Passos para reprodução:**
+
+1. Enviar uma requisição `POST` para `/api/v1/transferencias/agendar`.
+2. Informar um payload válido com valor, conta origem, conta destino, data futura e descrição.
+3. Executar a requisição com token válido.
+4. Observar o status code retornado pela API.
+5. Comparar o retorno com a documentação do endpoint.
+
+**Resultado esperado:**
+A API deve retornar `HTTP 201 Created`, conforme documentado, indicando criação bem-sucedida do recurso.
+
+**Resultado obtido:**
+A API retorna `HTTP 200 OK`, mesmo quando o agendamento é criado com sucesso.
+
+**Evidências:**
+
+* Response da requisição indicando `HTTP 200`.
+* Body retornado com `id` e `status`.
+* Documentação do endpoint informando resposta esperada `HTTP 201`.
+
+**Severidade:** Média
+A operação aparentemente é criada, mas existe quebra de contrato da API.
+
+**Prioridade:** Alta
+Deve ser corrigido antes da liberação ou a documentação deve ser atualizada, pois consumidores da API e testes automatizados podem depender do contrato documentado.
+
+**Sugestão:**
+Alinhar implementação, documentação e testes automatizados. Para criação de novo recurso, eu manteria `HTTP 201 Created`, conforme já previsto na documentação.
+
+## Uso de IA
+
+**Ferramenta utilizada:** ChatGPT.
+
+**Prompt principal utilizado:**
+Solicitei apoio para estruturar um plano de testes de API para o endpoint de transferência agendada, escolher três cenários críticos para automação com Axios e organizar um bug report seguindo boas práticas.
+
+**O que foi gerado automaticamente:**
+Uma proposta inicial de cenários de API, estrutura base do script com Axios e modelo de bug report.
+
+**Ajustes realizados:**
+Revisei os cenários para garantir cobertura dos itens obrigatórios do enunciado, priorizei a automação com base em risco financeiro, ajustei as validações de headers e body, e complementei o bug report com impacto, severidade, prioridade e sugestão de correção.
