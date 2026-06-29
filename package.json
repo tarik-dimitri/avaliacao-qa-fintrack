@@ -10,7 +10,7 @@
     "test:api": "node tests/api/agendar-transferencia.spec.js"
   },
   "dependencies": {
-    "axios": "^1.11.0"
+    "axios": "^1.18.1"
   },
   "devDependencies": {
     "cypress": "^13.17.0"
