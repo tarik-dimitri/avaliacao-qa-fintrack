@@ -2,12 +2,12 @@ import TransferenciaAgendadaPage from '../pages/TransferenciaAgendadaPage'
 
 describe('Transferência Agendada', () => {
   beforeEach(() => {
-    cy.loginComoUsuarioValido()
     // Login via API para reduzir dependência da tela de autenticação e manter o teste focado no fluxo de transferência agendada.
+    cy.loginComoUsuarioValido()
     
+    // Interceptação usada para validar o contrato enviado pelo frontend e o retorno esperado da API de agendamento.
     cy.intercept('POST', '/api/v1/transferencias/agendar').as('postAgendamento')
   })
-  // Interceptação usada para validar o contrato enviado pelo frontend e o retorno esperado da API de agendamento.
   it('deve agendar uma transferência com sucesso para uma data futura', () => {
     const transferencia = {
       valor: '1500.00',
@@ -35,16 +35,18 @@ describe('Transferência Agendada', () => {
 
       expect(Number(request.body.valor)).to.eq(1500.00)
       expect(response.statusCode).to.eq(201)
+      expect(response.headers['content-type']).to.contain('application/json')
       expect(response.body).to.have.property('id')
       expect(response.body.status).to.eq('AGENDADO')
 
+      // Validação para não depender apenas da mensagem exibida na tela.
       cy.request({
         method: 'GET',
         url: `/api/v1/transferencias/${response.body.id}`,
         headers: {
           Authorization: `Bearer ${Cypress.env('token')}`
         }
-        // Validação para não depender apenas da mensagem exibida na tela.
+  
       }).then((consulta) => {
         expect(consulta.status).to.eq(200)
         expect(consulta.body.id).to.eq(response.body.id)

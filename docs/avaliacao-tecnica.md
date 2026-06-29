@@ -163,7 +163,7 @@ Prompt ou instrução principal utilizada:
 Revise a organização da análise de riscos, analise as perguntas de refinamento e a estratégia de testes para uma funcionalidade de transferência agendada em uma plataforma financeira B2B e me diga se está coerente com o pensamento de um analista de qualidade de software.
 
 O que foi gerado automaticamente:  
-Retorno positivo com uma analise dos riscos, analise sobre as perguntas de refinamento e estrutura de priorização das camadas de teste com uma sugestão de ajustes simples.
+Retorno positivo com uma análise dos riscos, analise sobre as perguntas de refinamento e estrutura de priorização das camadas de teste com uma sugestão de ajustes simples.
 
 Ajustes e complementos realizados:  
 Revisei alguns itens para manter aderência ao cenário do desafio. Decidi priorizar os riscos com maior impacto financeiro, assim como tomei a decisão de reduzir respostas muito longas que podiam causar ambiguidade de entendimento focando em pontos mais relevantes e ajustei também a estratégia sendo mais realista considerando o prazo de apenas 2 dias de validação.
@@ -268,14 +268,15 @@ cy.wait('@postAgendamento').then(({ request, response }) => {
 
 Cenários cobertos na suíte:
 
+Cenários cobertos na suíte:
+
 | Cenário | Tipo | Objetivo |
 |---------|------|----------|
 | Agendar transferência com sucesso para data futura | Positivo | Validar o fluxo principal da funcionalidade. |
 | Não permitir agendamento com data passada | Negativo | Validar regra de data futura. |
 | Não permitir agendamento com valor igual a zero | Negativo | Validar regra de valor permitido. |
-| Não criar agendamentos duplicados após duplo clique | Negativo/risco | Validar comportamento contra duplicidade. |
 
-Mesmo o enunciado pedindo pelo menos 3 cenários, optei por incluir 4 porque duplicidade é um risco relevante em operações financeiras e conversa diretamente com a estratégia apresentada no Exercício 1.
+Optei por implementar três cenários porque atendem integralmente ao requisito do enunciado, que solicita pelo menos três cenários distintos, incluindo ao menos um cenário negativo. A seleção prioriza o fluxo principal da funcionalidade e duas regras de negócio críticas relacionadas à validação de data e valor.
 
 ## 2.3 Trade-off: Cypress x Playwright
 
@@ -307,7 +308,7 @@ Com isso, o time toma uma decisão baseada em evidência, sem aumentar o risco d
 **Ferramenta utilizada:** Claude (integrado ao VS Code).
 
 **Prompt principal utilizado:**  
-Faça uma revisão da minha proposta de teste Cypress para o fluxo de Transferência Agendada, considerando a implementação que fiz utilizando Page Object e interceptação de API e sugira refatarações caso ache necessário alguma melhoria.
+Faça uma revisão da minha proposta de teste Cypress para o fluxo de Transferência Agendada, considerando a implementação que fiz utilizando Page Object e interceptação de API e sugira refatorações caso ache necessário alguma melhoria.
 
 **O que foi gerado automaticamente:**  
 Sugestões de melhorias de organização da suíte Cypress, opinião sobre os cenários desenvolvidos e sugestão de ajustes de refatoração.
@@ -487,7 +488,7 @@ Alinhar implementação, documentação e testes automatizados. Para criação d
 **Ferramenta utilizada:** ChatGPT.
 
 **Prompt principal utilizado:**
-Gostaria que você revisasse o plano de testes de API para o endpoint de transferência agendada, analise tambem os três cenários críticos para automação com Axios e verifique se o bug report estava seguindo boas práticas.
+Gostaria que você revisasse o plano de testes de API para o endpoint de transferência agendada, analise também os três cenários críticos para automação com Axios e verifique se o bug report estava seguindo boas práticas.
 
 **O que foi gerado automaticamente:**
 Sugestões de melhorias na proposta inicial de cenários de API, uma avaliação da estrutura base do script com Axios e pequenos ajustes no modelo de bug report para se adequar as boas práticas.
@@ -633,4 +634,51 @@ Gostaria de uma revisão das queries SQL referentes a uma funcionalidade de tran
 Retorno da avaliação da proposta inicial de consultas SQL sugerindo uma estrutura de investigação para registros com inconsistência entre data de execução e data de agendamento.
 
 **Ajustes realizados:**  
-Revisei as queries considerando exatamente as tabelas informadas no enunciado, evitei assumir valores não documentados para campos como tipo e acao e mantive a investigação focada em evidências, auditoria, timezone, escalação e comunicação com o time.
+Revisei as queries considerando exatamente as tabelas informadas no enunciado, evitei assumir valores não documentados para campos como 'tipo' e 'acao' e mantive a investigação focada em evidências, auditoria, timezone, escalação e comunicação com o time.
+
+---
+
+# Exercício 5 — Métricas, CI/CD e Melhoria Contínua
+
+## 5.1 Dashboard mínimo de QA
+
+| Indicador                                  | O que mede                                               | Como calcular                                                | Threshold aceitável                 | Como ajuda o time                                                             |
+| ------------------------------------------ | -------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------- |
+| Quantidade de bugs críticos em produção                   | Quantidade de bugs críticos encontrados em produção por sprint     | Quantidade de bugs críticos encontrados em produção por sprint                    | 0 bugs críticos em produção        | Mostra se a validação antes da release está sendo suficiente.                 |
+| Taxa de aprovação dos testes automatizados | Estabilidade da suíte automatizada                       | Testes aprovados / total de testes executados                | Acima de 95%                        | Ajuda a identificar regressões e instabilidade da suíte.                      |
+| Cobertura dos fluxos críticos              | Quanto dos fluxos de maior risco está coberto por testes | Fluxos críticos cobertos / total de fluxos críticos mapeados | Acima de 80%                        | Garante foco nas funcionalidades de maior impacto para o negócio.             |
+| Tempo médio de correção de bugs            | Tempo entre abertura e correção dos defeitos             | Média entre data de abertura e data de resolução             | Até 2 dias para bugs altos/críticos | Ajuda o time a entender gargalos na correção.                                 |
+| Reabertura de bugs                         | Defeitos corrigidos que voltaram por falha na correção   | Bugs reabertos / bugs resolvidos                             | Abaixo de 10%                       | Indica qualidade da correção e necessidade de melhorar análise de causa raiz. |
+
+Eu começaria com esses cinco indicadores porque eles são simples de acompanhar e ajudam o time a tomar decisões sem criar uma carga operacional alta.
+
+## 5.2 Workflow GitHub Actions
+
+O workflow foi criado no arquivo:
+
+```text
+.github/workflows/qa.yml
+```
+
+Ele executa a suíte Cypress apenas em Pull Requests para as branches `main` e `develop`, faz upload de screenshots e vídeos em caso de falha e envia notificação para o Slack quando a suíte falha.
+
+## 5.3 Resposta situacional
+
+Eu responderia de forma colaborativa, sem entrar em confronto:
+
+> Concordo que o código pode parecer simples agora, mas como estamos falando de uma funcionalidade financeira, o risco não está só na complexidade do código. O risco está no impacto de uma falha: executar uma transferência antes da data, duplicar agendamento ou aceitar uma regra inválida.
+>
+> Minha proposta não é automatizar tudo, e sim proteger os fluxos mais críticos. Podemos começar com poucos testes bem escolhidos: sucesso, data inválida, saldo insuficiente e duplicidade. Assim mantemos a suíte enxuta, mas com cobertura nos pontos que mais poderiam gerar impacto para o usuário e para o negócio.
+
+## Uso de IA
+
+**Ferramenta utilizada:** ChatGPT.
+
+**Prompt principal utilizado:**
+Revise a proposta de métricas de QA, e o workflow GitHub Actions para Cypress verificando aderência ao enunciado e oportunidades de melhoria.
+
+**O que foi gerado automaticamente:**
+Sugestões de ajustes nos indicadores e também na estrutura do workflow.
+
+**Ajustes realizados:**
+Revisei os indicadores para manter foco em métricas simples e úteis para tomada de decisão, ajustei o workflow acrescentando "if-no-files-found: ignore" nos passos de upload porque em alguns cenários, a suíte pode falhar antes mesmo de gerar screenshots ou vídeos. Sem essa opção, o próprio passo de upload pode falhar porque a pasta não existe, mascarando a causa original da falha. Com essa opção sugerida pelo chat, o pipeline continua mostrando o motivo real da falha dos testes e o upload é feito quando os arquivos existirem. Já quando não existir, o pipeline apenas ignora esse passo. Achei coerente a sugestão e decidi acrescentar.

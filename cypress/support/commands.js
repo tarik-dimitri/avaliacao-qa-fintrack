@@ -9,7 +9,10 @@ Cypress.Commands.add('loginComoUsuarioValido', () => {
   }).then((response) => {
     expect(response.status).to.eq(200)
 
-    window.localStorage.setItem('token', response.body.token)
+    cy.window().then((win) => {
+      win.localStorage.setItem('token', response.body.token)
+    })
+
     Cypress.env('token', response.body.token)
   })
 })

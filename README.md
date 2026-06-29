@@ -1,23 +1,38 @@
 # Avaliação Técnica QA — FinTrack
 
-Repositório criado para organizar os artefatos da avaliação técnica para a vaga de Analista de Qualidade de Software QA.
+Este repositório reúne os artefatos desenvolvidos para a avaliação técnica da vaga de **Analista de Qualidade de Software (QA)**.
 
 ## Objetivo
 
-O objetivo desta entrega é apresentar uma estratégia de qualidade para a feature de Transferência Agendada da plataforma FinTrack, considerando análise de riscos, estratégia de testes, automação E2E com Cypress, validação de API REST, consultas SQL, métricas de qualidade e integração com CI/CD.
+O objetivo desta entrega é apresentar a estratégia de qualidade proposta para a funcionalidade **Transferência Agendada** da plataforma FinTrack.
+
+Além da documentação da avaliação, o repositório também contém os artefatos de automação desenvolvidos durante o desafio, incluindo testes E2E com Cypress, um exemplo de automação de API em JavaScript e o workflow de integração contínua utilizando GitHub Actions.
 
 ## Contexto
 
-A FinTrack é uma plataforma de gestão financeira B2B. O módulo analisado é o de Transferências entre contas, com foco na funcionalidade de Transferência Agendada.
+O desafio considera um cenário em que uma funcionalidade de **Transferência Agendada** foi desenvolvida sobre um módulo financeiro já existente.
 
-O cenário apresentado informa que:
+Durante o cenário apresentado, algumas informações chamaram atenção e influenciaram diretamente a estratégia adotada nesta entrega:
 
-- houve uma refatoração significativa no backend;
-- a API REST está parcialmente documentada;
-- algumas regras de negócio ainda não estão formalizadas;
-- existe banco PostgreSQL acessível para validação;
-- há uma suíte Cypress existente, porém desatualizada;
-- a funcionalidade precisa ser validada antes de ir para produção.
+* houve uma refatoração significativa no backend;
+* a API está apenas parcialmente documentada;
+* algumas regras de negócio ainda dependem de conhecimento do time de desenvolvimento;
+* existe acesso ao banco PostgreSQL para validação dos dados;
+* a suíte Cypress existente está desatualizada;
+* o prazo para validação da funcionalidade é reduzido.
+
+Esses pontos foram considerados ao longo de todos os exercícios.
+
+## Escopo da entrega
+
+Este repositório contém:
+
+* documentação completa da avaliação técnica;
+* automação E2E utilizando Cypress;
+* exemplo de automação de testes de API em JavaScript;
+* workflow GitHub Actions para execução da suíte em Pull Requests.
+
+Os artefatos foram organizados considerando exclusivamente as informações disponibilizadas no enunciado do desafio.
 
 ## Estrutura do repositório
 
@@ -27,12 +42,13 @@ avaliacao-qa-fintrack/
 ├── README.md
 ├── .gitignore
 ├── package.json
+├── package-lock.json
 ├── cypress.config.js
 │
 ├── docs/
 │   └── avaliacao-tecnica.md
 │
-cypress/
+├── cypress/
 │   ├── e2e/
 │   │   └── transferencia-agendada.cy.js
 │   ├── fixtures/
@@ -43,6 +59,10 @@ cypress/
 │       ├── commands.js
 │       └── e2e.js
 │
+├── tests/
+│   └── api/
+│       └── agendar-transferencia.spec.js
+│
 └── .github/
     └── workflows/
         └── qa.yml
@@ -50,146 +70,125 @@ cypress/
 
 ## Documento principal
 
-A documentação completa da avaliação está disponível em:
+Toda a documentação da avaliação está concentrada em:
 
 ```text
 docs/avaliacao-tecnica.md
 ```
 
-O documento está organizado por exercício e subitem, conforme solicitado no enunciado.
+O documento foi organizado por exercício e subitem, seguindo a estrutura proposta no enunciado.
 
-## Mapeamento dos exercícios
+## Organização dos exercícios
 
-| Exercício | Conteúdo | Local |
-|---|---|---|
-| Exercício 1 | Análise de riscos e estratégia de testes | `docs/avaliacao-tecnica.md` |
-| Exercício 2 | Automação E2E com Cypress | `docs/avaliacao-tecnica.md` e pasta `cypress/` |
-| Exercício 3 | Validação de API REST | `docs/avaliacao-tecnica.md` |
-| Exercício 4 | SQL e validação de dados | `docs/avaliacao-tecnica.md` |
-| Exercício 5 | Métricas, CI/CD e melhoria contínua | `docs/avaliacao-tecnica.md` e `.github/workflows/qa.yml` |
-
-## Artefatos de código
-
-### Exercício 2 — Automação E2E com Cypress
-
-```text
-cypress/e2e/transferencia-agendada.cy.js
-cypress/fixtures/transferencia-agendada.json
-cypress/pages/TransferenciaAgendadaPage.js
-cypress/support/commands.js
-cypress/support/e2e.js
-cypress.config.js
-```
-
-### Exercício 5.2 — Pipeline GitHub Actions
-
-```text
-.github/workflows/qa.yml
-```
+| Exercício   | Conteúdo                                 | Local                                                    |
+| ----------- | ---------------------------------------- | -------------------------------------------------------- |
+| Exercício 1 | Análise de riscos e estratégia de testes | `docs/avaliacao-tecnica.md`                              |
+| Exercício 2 | Automação E2E com Cypress                | `docs/avaliacao-tecnica.md` e `cypress/`                 |
+| Exercício 3 | Validação de API REST                    | `docs/avaliacao-tecnica.md` e `tests/api/`               |
+| Exercício 4 | SQL e validação de dados                 | `docs/avaliacao-tecnica.md`                              |
+| Exercício 5 | Métricas, CI/CD e melhoria contínua      | `docs/avaliacao-tecnica.md` e `.github/workflows/qa.yml` |
 
 ## Tecnologias utilizadas
 
-- Markdown
-- JavaScript
-- Cypress
-- Axios
-- SQL
-- PostgreSQL
-- GitHub Actions
+* JavaScript
+* Cypress
+* Axios
+* SQL
+* PostgreSQL
+* GitHub Actions
+* Markdown
 
-## Pré-requisitos para execução local
+## Execução
 
-Para executar os testes Cypress localmente, é necessário ter:
+### Pré-requisitos
 
-- Node.js instalado;
-- npm instalado;
-- aplicação disponível em ambiente compatível com os endpoints e seletores utilizados;
-- variáveis de ambiente configuradas, quando aplicável.
+Para executar os artefatos localmente é necessário:
 
-## Instalação
+* Node.js;
+* npm;
+* uma aplicação compatível com os endpoints e seletores utilizados nos testes;
+* variáveis de ambiente configuradas, quando aplicável.
+
+### Instalação
 
 ```bash
 npm install
 ```
 
-## Executar testes Cypress em modo headless
+### Testes E2E
+
+Modo headless:
 
 ```bash
 npm run test:e2e
 ```
 
-ou:
+ou
 
 ```bash
 npx cypress run
 ```
 
-## Abrir Cypress em modo interativo
+Modo interativo:
 
 ```bash
 npm run cypress:open
 ```
 
-ou:
+ou
 
 ```bash
 npx cypress open
 ```
 
-## Observações sobre execução
+### Testes de API
 
-Os testes foram escritos com base no cenário apresentado no desafio técnico.
+```bash
+npm run test:api
+```
 
-Como o enunciado não disponibiliza uma aplicação real executável neste repositório, alguns endpoints, seletores e massas foram simulados de forma coerente com as informações fornecidas.
+## Considerações sobre a implementação
 
-A intenção dos artefatos é demonstrar:
+Como o desafio não disponibiliza uma aplicação funcional neste repositório, alguns endpoints, seletores, integrações e massas de dados foram simulados de forma consistente com o cenário descrito.
 
-- organização da suíte;
-- uso de Page Object;
-- separação de responsabilidades;
-- interceptação de chamadas de API;
-- validação de contrato;
-- validação pós-ação via API ou banco;
-- integração com pipeline de CI.
+A proposta foi demonstrar como a solução seria estruturada em um projeto real, mantendo foco em organização, clareza e boas práticas.
 
-## Decisões de arquitetura
+Durante a implementação foram adotadas algumas decisões de arquitetura para facilitar manutenção e evolução da suíte.
 
 ### Page Object
 
-Foi utilizado Page Object para centralizar seletores e ações da tela de Transferência Agendada, reduzindo duplicação e facilitando manutenção.
+Os elementos da interface foram centralizados em uma classe específica para reduzir duplicação de código e facilitar futuras alterações na interface.
 
-### Login via comando customizado
+### Comando customizado
 
-O login foi representado como comando customizado para reduzir dependência da tela de autenticação e manter o foco dos testes no fluxo de transferência agendada.
+O login foi representado por um comando customizado para evitar que a autenticação se tornasse dependência dos cenários de transferência agendada.
 
-### Interceptação de API
+### Interceptação da API
 
-Foi utilizado `cy.intercept` para validar o contrato da requisição enviada ao backend e o retorno esperado da API.
+Foi utilizado `cy.intercept()` para validar o contrato da requisição enviada ao backend e o comportamento esperado da API.
 
 ### Validação pós-ação
 
-Após o agendamento, a validação do estado final foi simulada via API, evitando depender apenas da mensagem exibida na interface.
+Sempre que possível, a validação do resultado foi feita além da interface, utilizando API ou banco de dados como fonte de verificação do estado final.
 
-## Pipeline QA
+## Pipeline de CI
 
-O arquivo `.github/workflows/qa.yml` configura a execução da suíte Cypress em pull requests para as branches `main` e `develop`.
+O workflow localizado em:
 
-O pipeline contempla:
+```text
+.github/workflows/qa.yml
+```
 
-- checkout do repositório;
-- configuração do Node.js;
-- instalação das dependências;
-- execução dos testes Cypress;
-- upload de screenshots em caso de falha;
-- upload de vídeos em caso de falha;
-- notificação no Slack em caso de falha.
+executa automaticamente a suíte Cypress em Pull Requests destinados às branches `main` e `develop`.
 
-## Trade-offs assumidos
+Em caso de falha, o pipeline realiza o upload dos artefatos gerados (screenshots e vídeos) e envia uma notificação para o Slack.
 
-Como o prazo do desafio é curto e o cenário não fornece uma aplicação real executável, a entrega prioriza clareza, organização, estratégia e demonstração de raciocínio técnico.
+## Trade-offs
 
-A automação foi estruturada para representar uma implementação realista, mas alguns pontos dependem de ajustes conforme ambiente, seletores reais, autenticação real e massa de dados disponível.
+Como o desafio possui tempo limitado e não disponibiliza uma aplicação executável completa, algumas partes da automação precisaram ser representadas de forma simulada.
+
+Optei por priorizar uma estrutura organizada, decisões de teste bem justificadas e uma automação de fácil manutenção. Em um ambiente real, alguns pontos dependeriam de ajustes, como autenticação, endpoints definitivos, massa de dados e seletores da aplicação.
 
 ## Autor
 
-Tarik Dimitri da Silva Feitosa
+**Tarik Dimitri da Silva Feitosa**

@@ -35,9 +35,6 @@ class TransferenciaAgendadaPage {
     cy.get('[data-testid="btn-agendar-transferencia"]').click()
   }
 
-  confirmarAgendamentoDuasVezes() {
-    cy.get('[data-testid="btn-agendar-transferencia"]').dblclick()
-  }
 
   validarMensagemSucesso() {
     cy.contains('Transferência agendada com sucesso').should('be.visible')
