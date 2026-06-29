@@ -157,16 +157,16 @@ Com apenas 2 dias, eu abriria mão de uma cobertura E2E extensa, testes visuais 
 
 ## Uso de IA
 
-Ferramenta utilizada: ChatGPT.
+**Ferramenta utilizada:** ChatGPT.
 
-Prompt ou instrução principal utilizada:  
-Revise a organização da análise de riscos, analise as perguntas de refinamento e a estratégia de testes para uma funcionalidade de transferência agendada em uma plataforma financeira B2B e me diga se está coerente com o pensamento de um analista de qualidade de software.
+**Prompt ou instrução principal utilizada:**
+Revise minha análise de riscos, as perguntas de refinamento e a estratégia de testes para verificar se a priorização está coerente com um cenário financeiro e com o prazo informado no desafio.
 
-O que foi gerado automaticamente:  
-Retorno positivo com uma análise dos riscos, analise sobre as perguntas de refinamento e estrutura de priorização das camadas de teste com uma sugestão de ajustes simples.
+**O que foi gerado automaticamente:**
+Foram apresentadas sugestões de organização da análise de riscos, observações sobre a estratégia de testes e recomendações para tornar a justificativa das prioridades mais clara.
 
-Ajustes e complementos realizados:  
-Revisei alguns itens para manter aderência ao cenário do desafio. Decidi priorizar os riscos com maior impacto financeiro, assim como tomei a decisão de reduzir respostas muito longas que podiam causar ambiguidade de entendimento focando em pontos mais relevantes e ajustei também a estratégia sendo mais realista considerando o prazo de apenas 2 dias de validação.
+**Ajustes, correções ou complementos realizados:**
+Analisei criticamente todas as sugestões e utilizei apenas aquelas que faziam sentido para o cenário descrito no enunciado. Reorganizei alguns riscos, simplifiquei trechos da estratégia e mantive a priorização baseada no impacto para o negócio e no prazo de dois dias informado no desafio. As decisões finais de conteúdo e priorização foram tomadas por mim.
 
 
 ---
@@ -307,14 +307,14 @@ Com isso, o time toma uma decisão baseada em evidência, sem aumentar o risco d
 
 **Ferramenta utilizada:** Claude (integrado ao VS Code).
 
-**Prompt principal utilizado:**  
-Faça uma revisão da minha proposta de teste Cypress para o fluxo de Transferência Agendada, considerando a implementação que fiz utilizando Page Object e interceptação de API e sugira refatorações caso ache necessário alguma melhoria.
+**Prompt ou instrução principal utilizada:**
+Analise a implementação da automação localizada na pasta cypress juntamente com a seção exercicio 2 no arquivo docs/avaliacao-tecnica.md. Verifique se a documentação representa corretamente o código implementado, identifique inconsistências entre ambos e sugira apenas melhorias de organização, legibilidade e manutenção, sem alterar o escopo atual do projeto.
 
-**O que foi gerado automaticamente:**  
-Sugestões de melhorias de organização da suíte Cypress, opinião sobre os cenários desenvolvidos e sugestão de ajustes de refatoração.
+**O que foi gerado automaticamente:**
+Foi apresentada uma revisão da implementação apontando oportunidades de simplificação, melhorias de organização da suíte, reutilização de código e inconsistências entre a documentação e a automação.
 
-**Ajustes realizados:**  
-Revisei a estrutura do código, separei massa de dados em fixture, incluí um cenário de duplicidade por ser um risco financeiro relevante e adaptei a explicação para não repetir todo o código no documento, deixando a implementação completa no repositório.
+**Ajustes, correções ou complementos realizados:**
+Revisei cada sugestão e incorporei apenas as que melhoravam a organização do projeto sem alterar o escopo da solução proposta. Mantive a definição dos cenários, a estratégia de automação e a estrutura final da suíte conforme meu entendimento da funcionalidade e dos requisitos do desafio. Todas as decisões sobre implementação permaneceram sob minha responsabilidade.
 
 ---
 
@@ -485,16 +485,17 @@ Alinhar implementação, documentação e testes automatizados. Para criação d
 
 ## Uso de IA
 
-**Ferramenta utilizada:** ChatGPT.
+**Ferramenta utilizada:** Claude (integrado ao VS Code).
 
-**Prompt principal utilizado:**
-Gostaria que você revisasse o plano de testes de API para o endpoint de transferência agendada, analise também os três cenários críticos para automação com Axios e verifique se o bug report estava seguindo boas práticas.
+**Prompt ou instrução principal utilizada:**
+Analise o arquivo tests/api/agendar-transferencia.spec.js juntamente com a seção do Exercício 3 em docs/avaliacao-tecnica.md. Verifique se o código e a documentação estão consistentes, avalie a organização das validações e sugira apenas melhorias de clareza e manutenção, preservando os cenários definidos.
 
 **O que foi gerado automaticamente:**
-Sugestões de melhorias na proposta inicial de cenários de API, uma avaliação da estrutura base do script com Axios e pequenos ajustes no modelo de bug report para se adequar as boas práticas.
+Foi apresentada uma revisão do script apontando oportunidades de melhoria na organização das funções, padronização das validações e consistência entre o código implementado e a documentação do Exercício 3. Também foram sugeridos pequenos ajustes para melhorar a legibilidade e reduzir duplicações, preservando a estratégia de testes definida.
 
-**Ajustes realizados:**
-Revisei os cenários para garantir cobertura dos itens obrigatórios do enunciado, priorizei a automação com base em risco financeiro, ajustei as validações de headers e body, e complementei o bug report com impacto e severidade.
+**Ajustes, correções ou complementos realizados:**
+Avaliei as sugestões recebidas e utilizei apenas melhorias relacionadas à organização e legibilidade. Mantive a estratégia de testes, os três cenários automatizados e todas as validações definidas por mim com base na análise de risco realizada anteriormente. As decisões finais permaneceram alinhadas ao enunciado e ao objetivo da automação.
+
 
 ---
 
@@ -627,14 +628,15 @@ A comunicação com o time seria objetiva:
 
 **Ferramenta utilizada:** ChatGPT.
 
-**Prompt principal utilizado:**  
-Gostaria de uma revisão das queries SQL referentes a uma funcionalidade de transferência agendada, considerando persistência, execução antecipada, duplicidade e auditoria.
+**Prompt ou instrução principal utilizada:**
+Revise as consultas SQL e o processo de investigação para verificar se estão coerentes com o cenário apresentado e sem assumir regras que não foram documentadas.
 
-**O que foi gerado automaticamente:**  
-Retorno da avaliação da proposta inicial de consultas SQL sugerindo uma estrutura de investigação para registros com inconsistência entre data de execução e data de agendamento.
+**O que foi gerado automaticamente:**
+Foram apresentadas sugestões para simplificar algumas consultas, reduzir suposições sobre regras de negócio e tornar o processo de investigação mais objetivo.
 
-**Ajustes realizados:**  
-Revisei as queries considerando exatamente as tabelas informadas no enunciado, evitei assumir valores não documentados para campos como 'tipo' e 'acao' e mantive a investigação focada em evidências, auditoria, timezone, escalação e comunicação com o time.
+**Ajustes, correções ou complementos realizados:**
+Revisei todas as sugestões e mantive apenas aquelas compatíveis com as informações disponibilizadas no desafio. Optei por remover qualquer premissa não sustentada pelo enunciado e preservei uma abordagem baseada em evidências, auditoria e investigação técnica. As decisões finais sobre as consultas e o processo de investigação foram tomadas por mim.
+
 
 ---
 
@@ -672,13 +674,13 @@ Eu responderia de forma colaborativa, sem entrar em confronto:
 
 ## Uso de IA
 
-**Ferramenta utilizada:** ChatGPT.
+**Ferramenta utilizada:** Claude (integrado ao VS Code).
 
 **Prompt principal utilizado:**
-Revise a proposta de métricas de QA, e o workflow GitHub Actions para Cypress verificando aderência ao enunciado e oportunidades de melhoria.
+Analise o arquivo .github/workflows/qa.yml juntamente com a seção do Exercício 5 em docs/avaliacao-tecnica.md. Verifique se a documentação descreve corretamente o pipeline implementado, identifique inconsistências e sugira melhorias de organização e robustez, sem ampliar o escopo da solução.
 
 **O que foi gerado automaticamente:**
-Sugestões de ajustes nos indicadores e também na estrutura do workflow.
+Foi apresentada uma revisão do workflow GitHub Actions e da documentação correspondente, destacando oportunidades de melhoria na organização do pipeline, consistência entre a implementação e o documento, além de pequenos ajustes para tornar a configuração mais robusta sem alterar o comportamento esperado.
 
 **Ajustes realizados:**
-Revisei os indicadores para manter foco em métricas simples e úteis para tomada de decisão, ajustei o workflow acrescentando "if-no-files-found: ignore" nos passos de upload porque em alguns cenários, a suíte pode falhar antes mesmo de gerar screenshots ou vídeos. Sem essa opção, o próprio passo de upload pode falhar porque a pasta não existe, mascarando a causa original da falha. Com essa opção sugerida pelo chat, o pipeline continua mostrando o motivo real da falha dos testes e o upload é feito quando os arquivos existirem. Já quando não existir, o pipeline apenas ignora esse passo. Achei coerente a sugestão e decidi acrescentar.
+Revisei os indicadores para manter foco em métricas simples e úteis para tomada de decisão, ajustei o workflow acrescentando "if-no-files-found: ignore" nos passos de upload porque em alguns cenários, a suíte pode falhar antes mesmo de gerar screenshots ou vídeos. Sem essa opção, o próprio passo de upload pode falhar porque a pasta não existe, mascarando a causa original da falha. Com essa opção sugerida, o pipeline continua mostrando o motivo real da falha dos testes e o upload é feito quando os arquivos existirem. Já quando não existir, o pipeline apenas ignora esse passo. Achei coerente a sugestão e decidi acrescentar.
