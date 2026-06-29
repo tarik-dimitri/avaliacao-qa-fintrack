@@ -77,7 +77,7 @@ A frase "funciona igual à transferência imediata, mas para datas futuras" ajud
 8. **Quais status uma transferência agendada pode assumir?**  
    Para validar corretamente tela, API e banco, preciso conhecer o ciclo de vida esperado. Por exemplo: AGENDADO, CANCELADO, EXECUTADO, FALHOU ou EXPIRADO.
 
-   ## 1.3 Estratégia de testes para 2 dias de validação
+## 1.3 Estratégia de testes para 2 dias de validação
 
 Considerando o prazo de apenas 2 dias, eu não tentaria cobrir todos os cenários possíveis. Minha estratégia seria baseada em risco, priorizando primeiro as validações que podem gerar impacto financeiro, inconsistência de dados ou falha de segurança.
 
@@ -400,7 +400,7 @@ Trecho principal de validação do contrato de sucesso:
 ```javascript
 function validarContratoSucesso(response) {
   assert.strictEqual(response.status, 201, 'Status esperado deve ser HTTP 201')
-  validarHeadersJson(response)
+  validarHeaderJson(response)
   assert.ok(response.data.id, 'Body deve retornar o campo id')
   assert.match(
     response.data.id,
@@ -487,10 +487,150 @@ Alinhar implementação, documentação e testes automatizados. Para criação d
 **Ferramenta utilizada:** ChatGPT.
 
 **Prompt principal utilizado:**
-Solicitei apoio para estruturar um plano de testes de API para o endpoint de transferência agendada, escolher três cenários críticos para automação com Axios e organizar um bug report seguindo boas práticas.
+Gostaria que você revisasse o plano de testes de API para o endpoint de transferência agendada, analise tambem os três cenários críticos para automação com Axios e verifique se o bug report estava seguindo boas práticas.
 
 **O que foi gerado automaticamente:**
-Uma proposta inicial de cenários de API, estrutura base do script com Axios e modelo de bug report.
+Sugestões de melhorias na proposta inicial de cenários de API, uma avaliação da estrutura base do script com Axios e pequenos ajustes no modelo de bug report para se adequar as boas práticas.
 
 **Ajustes realizados:**
-Revisei os cenários para garantir cobertura dos itens obrigatórios do enunciado, priorizei a automação com base em risco financeiro, ajustei as validações de headers e body, e complementei o bug report com impacto, severidade, prioridade e sugestão de correção.
+Revisei os cenários para garantir cobertura dos itens obrigatórios do enunciado, priorizei a automação com base em risco financeiro, ajustei as validações de headers e body, e complementei o bug report com impacto e severidade.
+
+---
+
+
+# Exercício 4 — SQL e Validação de Dados
+
+## 4.1 Queries SQL para validação pós-execução
+
+Para as consultas abaixo, considerei como parâmetro o identificador da transferência criada durante o teste, representado por `:transferencia_id`.
+
+### a) Confirmar que o agendamento foi salvo corretamente com todos os campos esperados
+
+```sql
+SELECT
+  id,
+  conta_origem,
+  conta_destino,
+  valor,
+  status,
+  tipo,
+  data_criacao,
+  data_agendamento,
+  data_execucao,
+  usuario_id
+FROM transferencias
+WHERE id = :transferencia_id
+  AND conta_origem = :conta_origem
+  AND conta_destino = :conta_destino
+  AND valor = :valor
+  AND data_agendamento = :data_agendamento
+  AND status = :status;
+```
+
+Essa query confirma se a transferência foi persistida corretamente e se os principais campos armazenados correspondem aos valores enviados durante o teste.
+
+### b) Validar que nenhuma transferência agendada foi executada antes da data programada
+
+```sql
+SELECT
+  id,
+  conta_origem,
+  conta_destino,
+  valor,
+  status,
+  tipo,
+  data_agendamento,
+  data_execucao,
+  usuario_id
+FROM transferencias
+WHERE data_execucao IS NOT NULL
+  AND data_execucao < data_agendamento;
+```
+
+Essa query identifica transferências que possuem data de execução anterior à data de agendamento.
+
+### c) Identificar possíveis duplicidades de agendamento
+
+```sql
+SELECT
+  t1.id AS transferencia_id_1,
+  t2.id AS transferencia_id_2,
+  t1.conta_origem,
+  t1.conta_destino,
+  t1.valor,
+  t1.data_agendamento,
+  t1.data_criacao AS data_criacao_1,
+  t2.data_criacao AS data_criacao_2
+FROM transferencias t1
+JOIN transferencias t2
+  ON t1.id <> t2.id
+  AND t1.conta_origem = t2.conta_origem
+  AND t1.conta_destino = t2.conta_destino
+  AND t1.valor = t2.valor
+  AND t1.data_agendamento = t2.data_agendamento
+  AND ABS(EXTRACT(EPOCH FROM (t2.data_criacao - t1.data_criacao))) < 300
+WHERE t1.data_criacao < t2.data_criacao;
+```
+
+Essa query busca possíveis duplicidades considerando mesmo valor, mesma conta origem, mesma conta destino, mesma data de agendamento e registros criados com menos de 5 minutos de diferença.
+
+### d) Verificar se a tabela de auditoria registrou a criação do agendamento
+
+```sql
+SELECT
+  id,
+  entidade,
+  entidade_id,
+  acao,
+  usuario_id,
+  timestamp,
+  payload_antes,
+  payload_depois
+FROM auditoria
+WHERE entidade = 'transferencias'
+  AND entidade_id = :transferencia_id
+ORDER BY timestamp DESC;
+```
+
+Essa query verifica se existe registro de auditoria relacionado à transferência criada. Como o enunciado não informa os valores possíveis do campo `acao`, eu validaria o retorno analisando se a ação registrada representa a criação do agendamento.
+
+## 4.2 Processo de investigação para registros com `data_execucao < data_agendamento`
+
+Encontrar 3 registros com `data_execucao < data_agendamento` seria tratado como um ponto crítico de investigação, porque indica possível execução de transferências antes da data escolhida pelo usuário.
+
+Meu processo seria:
+
+1. **Preservar as evidências**  
+   Salvaria os IDs das transferências, contas envolvidas, valores, `data_criacao`, `data_agendamento`, `data_execucao`, status, tipo, usuário e resultado da query utilizada.
+
+2. **Validar se existe problema de timezone ou tipo de dado**  
+   Antes de concluir que houve execução antecipada, verificaria se as datas estão gravadas no mesmo fuso horário e se os campos usam o mesmo padrão de data/hora.
+
+3. **Consultar a auditoria dos registros afetados**  
+   Verificaria quem criou os agendamentos, qual payload foi gravado, se houve alteração posterior e em qual momento a execução foi registrada.
+
+4. **Procurar padrão entre os 3 casos**  
+   Analisaria se os registros têm algo em comum, como mesmo usuário, conta, horário de criação, valor, data de agendamento ou janela de execução.
+
+5. **Reproduzir em homologação, se possível**  
+   Criaria um novo agendamento controlado para uma data futura e acompanharia se ele permanece sem `data_execucao` até a data correta.
+
+6. **Escalar para o time**  
+   Comunicaria o Tech Lead, o desenvolvedor responsável e a PO, apresentando as evidências coletadas para avaliação conjunta do impacto, identificação da causa raiz e definição da estratégia mais adequada para a liberação da funcionalidade.
+
+A comunicação com o time seria objetiva:
+
+> Durante a validação em banco, identifiquei 3 transferências com data_execucao anterior à data_agendamento. Estou validando se existe relação com timezone ou se há falha na regra de execução. Compartilho as evidências para avaliarmos o impacto e definirmos conjuntamente a estratégia antes da liberação da funcionalidade.
+
+## Uso de IA
+
+**Ferramenta utilizada:** ChatGPT.
+
+**Prompt principal utilizado:**  
+Gostaria de uma revisão das queries SQL referentes a uma funcionalidade de transferência agendada, considerando persistência, execução antecipada, duplicidade e auditoria.
+
+**O que foi gerado automaticamente:**  
+Retorno da avaliação da proposta inicial de consultas SQL sugerindo uma estrutura de investigação para registros com inconsistência entre data de execução e data de agendamento.
+
+**Ajustes realizados:**  
+Revisei as queries considerando exatamente as tabelas informadas no enunciado, evitei assumir valores não documentados para campos como tipo e acao e mantive a investigação focada em evidências, auditoria, timezone, escalação e comunicação com o time.
